@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getCurrentSeason } from "@/lib/seasons";
-import { getBalance, listEntries, entryTitle } from "@/lib/ledger";
-import { fmtShort } from "@/lib/period";
+import { getBalance, listEntries } from "@/lib/ledger";
+import { EntryRow } from "@/components/EntryRow";
 import { QrCode } from "@/components/QrCode";
 
 export default async function HomePage() {
@@ -59,15 +59,7 @@ export default async function HomePage() {
           ) : (
             <ul className="divide-y divide-(--border)">
               {recent.map((e) => (
-                <li key={e.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="text-sm font-medium">{entryTitle(e)}</p>
-                    <p className="text-muted text-xs">{fmtShort(e.occurredOn)}</p>
-                  </div>
-                  <span className={`font-mono font-bold ${e.delta >= 0 ? "text-accent-600" : "text-red-500"}`}>
-                    {e.delta > 0 ? `+${e.delta}` : e.delta}
-                  </span>
-                </li>
+                <EntryRow key={e.id} entry={e} />
               ))}
             </ul>
           )}

@@ -246,6 +246,7 @@ npm run dev          # 自簽 HTTPS 啟動，區網手機可連
 npm run db:push      # 建表
 npm run db:seed      # 匯入手冊目錄 + 初始管理者
 npm run demo:reset   # 清空並重灌 demo 假資料（十餘位訓練家、數月紀錄、待審申報、兌換）
+npm test             # 業務邏輯測試：獨立 data/test.db，直接呼叫 src/lib（記點、週期上限、覆寫、沖銷…）
 ```
 
 ---

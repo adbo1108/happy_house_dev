@@ -93,6 +93,7 @@ npm run demo:reset   # 清空 → 重灌目錄 → 加入 12 位 demo 訓練家�
 | `npm run demo:reset` | 重置為 demo 狀態 |
 | `npm run db:studio` | 開啟 Drizzle Studio 看資料 |
 | `npm run typecheck` | TypeScript 檢查 |
+| `npm test` | 業務邏輯測試（獨立 `data/test.db`，見 `tests/README.md`） |
 
 ## 上線（Vercel + Turso 免費層）
 

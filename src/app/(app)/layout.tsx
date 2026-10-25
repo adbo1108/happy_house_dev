@@ -41,7 +41,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {isStaff && <StaffBar isAdmin={isAdmin} />}
         </header>
 
-        <main className="mx-auto w-full max-w-md px-4 py-4 pb-24 lg:max-w-6xl lg:px-8 lg:py-8 lg:pb-8">{children}</main>
+        <main className="mx-auto w-full max-w-md px-4 py-4 pb-24 lg:max-w-6xl lg:px-8 lg:py-8 lg:pb-8">
+          {user.mustChangePassword && (
+            <a
+              href="/me?change=1"
+              className="mb-4 block rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              ⚠ 你正在使用臨時密碼，請點此設定新密碼 →
+            </a>
+          )}
+          {children}
+        </main>
       </div>
 
       <BottomNav />
