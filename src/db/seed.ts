@@ -172,7 +172,7 @@ async function seedCatalog() {
 async function seedAdmin() {
   const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@happyhouse.local").toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD ?? "admin1234";
-  const trainerNo = (process.env.SEED_ADMIN_TRAINER_NO ?? "ADMIN0001").toUpperCase();
+  const trainerNo = (process.env.SEED_ADMIN_TRAINER_NO ?? "tw40000001").toLowerCase();
 
   const exists = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).get();
   if (exists) return console.log(`▸ 管理者已存在：${email}`);
@@ -183,19 +183,20 @@ async function seedAdmin() {
 
 // ---------- Demo 資料 ----------
 
+// 官方編號格式：2 碼地區碼 + 8 碼數字
 const DEMO_PLAYERS = [
-  { trainerNo: "1023456", name: "小智" },
-  { trainerNo: "1034567", name: "小霞" },
-  { trainerNo: "1045678", name: "阿誠" },
-  { trainerNo: "1056789", name: "雅婷" },
-  { trainerNo: "1067890", name: "冠宇" },
-  { trainerNo: "1078901", name: "怡君" },
-  { trainerNo: "1089012", name: "家豪" },
-  { trainerNo: "1090123", name: "佩珊" },
-  { trainerNo: "1101234", name: "俊傑" },
-  { trainerNo: "1112345", name: "欣怡" },
-  { trainerNo: "1123456", name: "新手小明", bound: false },
-  { trainerNo: "1134567", name: "新手小美", bound: false },
+  { trainerNo: "tw48375877", name: "小智" },
+  { trainerNo: "tw48102934", name: "小霞" },
+  { trainerNo: "tw47558201", name: "阿誠" },
+  { trainerNo: "tw49013376", name: "雅婷" },
+  { trainerNo: "tw46720158", name: "冠宇" },
+  { trainerNo: "tw48891042", name: "怡君" },
+  { trainerNo: "tw47236690", name: "家豪" },
+  { trainerNo: "tw49450217", name: "佩珊" },
+  { trainerNo: "tw46085533", name: "俊傑" },
+  { trainerNo: "tw48617709", name: "欣怡" },
+  { trainerNo: "tw49902184", name: "新手小明", bound: false },
+  { trainerNo: "tw49975361", name: "新手小美", bound: false },
 ];
 
 async function seedDemo() {
@@ -203,7 +204,7 @@ async function seedDemo() {
   const pw = await hashPassword("demo1234");
   const [staff] = await db
     .insert(users)
-    .values({ email: "staff@happyhouse.local", trainerNo: "STAFF0001", displayName: "阿和（店員）", role: "staff", isBound: true, passwordHash: pw })
+    .values({ email: "staff@happyhouse.local", trainerNo: "tw40000002", displayName: "阿和（店員）", role: "staff", isBound: true, passwordHash: pw })
     .returning({ id: users.id });
 
   console.log("▸ Demo 訓練家");

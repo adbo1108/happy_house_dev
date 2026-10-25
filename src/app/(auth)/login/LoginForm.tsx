@@ -15,7 +15,9 @@ export function LoginForm() {
           name="identifier"
           className="input"
           autoComplete="username"
-          autoCapitalize="characters"
+          autoCapitalize="none"
+          autoCorrect="off"
+          placeholder="tw48375877 或 Email"
           defaultValue={state?.fields?.identifier}
           required
         />

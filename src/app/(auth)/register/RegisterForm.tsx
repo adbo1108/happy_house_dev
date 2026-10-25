@@ -15,13 +15,17 @@ export function RegisterForm() {
         <input
           name="trainerNo"
           className="input font-mono"
-          autoCapitalize="characters"
+          autoCapitalize="none"
+          autoCorrect="off"
           autoComplete="off"
+          inputMode="text"
           defaultValue={f.trainerNo}
-          placeholder="寶可夢卡牌官方玩家編號"
+          placeholder="例如 tw48375877"
+          pattern="[A-Za-z]{2}[0-9]{8}"
+          title="2 碼英文 + 8 碼數字"
           required
         />
-        <span className="text-muted text-xs">之後在櫃台由店員核對，核對後才能開始累點</span>
+        <span className="text-muted text-xs">寶可夢卡牌官方玩家編號。之後在櫃台由店員核對，核對後才能開始累點</span>
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">暱稱</span>

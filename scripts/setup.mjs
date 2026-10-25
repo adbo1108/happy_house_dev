@@ -55,7 +55,7 @@ console.log(`
 ━━ 完成！
 
 啟動：  npm run dev
-登入：  admin@happyhouse.local / admin1234（管理者）${demo ? "\n        staff@happyhouse.local / demo1234（店員）\n        1023456 / demo1234（訓練家 小智）" : ""}
+登入：  admin@happyhouse.local / admin1234（管理者）${demo ? "\n        staff@happyhouse.local / demo1234（店員）\n        tw48375877 / demo1234（訓練家 小智）" : ""}
 
 第一次 npm run dev 會下載 mkcert 並安裝本機憑證（需要網路一次，Windows 可能跳出權限視窗，按「是」）。
 之後就算沒網路也能在店裡跑。
