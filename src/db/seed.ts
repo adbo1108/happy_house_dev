@@ -286,8 +286,9 @@ async function seedDemo() {
   }
   console.log(`  建立 ${tournamentsCreated} 場，門檻任務已自動結算`);
 
-  console.log("▸ Demo 申報（開關打開）");
+  console.log("▸ Demo 申報（開關打開、當月屬性：水）");
   await setSetting(SETTING_KEYS.playerClaimsEnabled, "true");
+  await setSetting(SETTING_KEYS.attributeOfMonth, "水");
   const claimOf = async (userIdx: number, code: string, daysAgo: number, note: string) =>
     submitClaim({ userId: ids[userIdx], missionTypeId: (await mission(code)).id, occurredOn: addDays(today, -daysAgo), note });
   await claimOf(1, "share_deck", 0, "https://example.com/post/123 已 TAG 小屋");

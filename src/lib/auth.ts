@@ -4,26 +4,14 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { and, eq, gt } from "drizzle-orm";
-import { hash, verify } from "@node-rs/argon2";
 import { db } from "@/db";
 import { sessions, users, type Role, type User } from "@/db/schema";
 
 const COOKIE = "hh_session";
 const SESSION_DAYS = 30;
 
-// ---------- 密碼 ----------
-
-export async function hashPassword(plain: string): Promise<string> {
-  return hash(plain, { memoryCost: 19456, timeCost: 2, parallelism: 1 }); // argon2id 預設
-}
-
-export async function verifyPassword(hashed: string, plain: string): Promise<boolean> {
-  try {
-    return await verify(hashed, plain);
-  } catch {
-    return false;
-  }
-}
+// 密碼雜湊放在 lib/password（不依賴 next/headers，後台與測試也能用）
+export { hashPassword, verifyPassword } from "./password";
 
 // ---------- Session ----------
 
