@@ -4,6 +4,9 @@
   "private": true,
   "description": "快樂小屋 HP 存摺 — 寶可夢卡牌店集點系統",
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "pack": "node scripts/pack.mjs",
+    "predev": "node scripts/lan-url.mjs",
     "dev": "next dev --experimental-https -H 0.0.0.0 -p 3000",
     "dev:http": "next dev -p 3000",
     "build": "next build",

@@ -2,23 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PLAYER_NAV, isActive } from "@/lib/nav";
 
-const ITEMS = [
-  { href: "/", label: "首頁", icon: "⌂" },
-  { href: "/history", label: "明細", icon: "≡" },
-  { href: "/rewards", label: "獎勵", icon: "★" },
-  { href: "/claims", label: "申報", icon: "✎" },
-  { href: "/me", label: "我", icon: "◯" },
-];
-
+/** 手機底部導覽；桌機（≥1024px）隱藏改用 Sidebar */
 export function BottomNav() {
   const path = usePathname();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-default bg-(--surface) pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-default bg-(--surface) pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid h-16 w-full max-w-md grid-cols-5">
-        {ITEMS.map((it) => {
-          const active = it.href === "/" ? path === "/" : path.startsWith(it.href);
+        {PLAYER_NAV.map((it) => {
+          const active = isActive(path, it.href);
           return (
             <li key={it.href}>
               <Link

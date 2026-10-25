@@ -53,8 +53,6 @@ body {
 body {
   min-height: 100dvh;
   font-family: var(--font-sans);
-  /* 預留底部導覽列 + iPhone 安全區 */
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
 }
 
 @utility surface {
