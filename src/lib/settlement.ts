@@ -1,11 +1,10 @@
 import "server-only";
 import { and, asc, eq, gte, isNotNull, lte, sql } from "drizzle-orm";
-import { db, type Db } from "@/db";
+import { db, type Dbx } from "@/db";
 import { ledgerEntries, missionTypes, tournamentEntries, tournaments, type AutoRule, type MissionType } from "@/db/schema";
 import { monthRange, periodKeyFor, weekRange, type DateStr } from "./period";
 
-/** db 或交易內的 tx 都能用 */
-export type Dbx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type { Dbx };
 
 export type RangeStats = { tournaments: number; wins: number; types: number };
 

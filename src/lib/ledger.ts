@@ -1,11 +1,11 @@
 import "server-only";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type Dbx } from "@/db";
 import { ledgerEntries, missionTypes, rewards, users, type LedgerSource } from "@/db/schema";
 
 /** 本賽季餘額 = 該使用者在該賽季所有 delta 加總 */
-export async function getBalance(userId: number, seasonId: number): Promise<number> {
-  const row = await db
+export async function getBalance(userId: number, seasonId: number, dbx: Dbx = db): Promise<number> {
+  const row = await dbx
     .select({ total: sql<number>`coalesce(sum(${ledgerEntries.delta}), 0)` })
     .from(ledgerEntries)
     .where(and(eq(ledgerEntries.userId, userId), eq(ledgerEntries.seasonId, seasonId)))

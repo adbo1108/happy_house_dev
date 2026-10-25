@@ -8,10 +8,13 @@ import { getBalance, listEntries, canReverse } from "@/lib/ledger";
 import { groupByCategory, listManualMissions } from "@/lib/missions";
 import { todayTaipei } from "@/lib/period";
 import { getCurrentSeason } from "@/lib/seasons";
+import { countPendingClaims } from "@/lib/claims";
+import { listRewardCatalog } from "@/lib/rewards";
 import { getProgress } from "@/lib/settlement";
 import { findUserByTrainerNo } from "@/lib/users";
 import { bindUserAction } from "../actions";
 import { RecordPanel } from "./RecordPanel";
+import { RedeemPanel } from "./RedeemPanel";
 import { ReverseButton } from "./ReverseButton";
 
 export const metadata: Metadata = { title: "櫃台" };
@@ -22,11 +25,13 @@ export default async function PlayerCounterPage({ params }: { params: Promise<{ 
   if (!player) notFound();
 
   const season = await getCurrentSeason();
-  const [balance, entries, missions, progress] = await Promise.all([
+  const [balance, entries, missions, progress, catalog, pendingClaims] = await Promise.all([
     getBalance(player.id, season.id),
     listEntries(player.id, season.id, 30),
     listManualMissions(),
     getProgress(player.id, todayTaipei()),
+    listRewardCatalog(),
+    countPendingClaims(player.id),
   ]);
 
   return (
@@ -66,6 +71,11 @@ export default async function PlayerCounterPage({ params }: { params: Promise<{ 
               <p className="text-muted text-xs">{season.name}</p>
               <p className="text-4xl font-black text-brand-600 tabular-nums">{balance}</p>
               <p className="text-muted text-xs">HP</p>
+              {pendingClaims > 0 && (
+                <Link href="/reviews" className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                  {pendingClaims} 筆申報待審
+                </Link>
+              )}
             </div>
           </section>
 
@@ -99,6 +109,25 @@ export default async function PlayerCounterPage({ params }: { params: Promise<{ 
               />
             ) : (
               <p className="text-muted text-sm">先完成綁定才能記點。</p>
+            )}
+          </section>
+
+          {/* 兌換 */}
+          <section className="surface p-5">
+            <h2 className="mb-3 font-bold">兌換獎勵</h2>
+            {player.isBound ? (
+              <RedeemPanel
+                userId={player.id}
+                trainerNo={player.trainerNo}
+                balance={balance}
+                tiers={catalog.map((t) => ({
+                  id: t.id,
+                  name: t.name,
+                  rewards: t.rewards.map((r) => ({ id: r.id, name: r.name, costHp: r.costHp, stock: r.stock, note: r.note })),
+                }))}
+              />
+            ) : (
+              <p className="text-muted text-sm">先完成綁定才能兌換。</p>
             )}
           </section>
         </div>

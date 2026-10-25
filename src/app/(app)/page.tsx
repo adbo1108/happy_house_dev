@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getCurrentSeason } from "@/lib/seasons";
+import { countPendingClaims } from "@/lib/claims";
 import { getBalance, listEntries } from "@/lib/ledger";
 import { todayTaipei } from "@/lib/period";
 import { getProgress } from "@/lib/settlement";
@@ -11,10 +12,11 @@ import { QrCode } from "@/components/QrCode";
 export default async function HomePage() {
   const user = await requireUser();
   const season = await getCurrentSeason();
-  const [balance, recent, progress] = await Promise.all([
+  const [balance, recent, progress, pendingClaims] = await Promise.all([
     getBalance(user.id, season.id),
     listEntries(user.id, season.id, 8),
     getProgress(user.id, todayTaipei()),
+    countPendingClaims(user.id),
   ]);
 
   return (
@@ -30,6 +32,12 @@ export default async function HomePage() {
             {user.displayName}・<span className="font-mono">{user.trainerNo}</span>
           </p>
         </section>
+
+        {pendingClaims > 0 && (
+          <Link href="/claims" className="surface block px-4 py-3 text-sm">
+            ✎ 你有 <span className="font-semibold text-brand-600">{pendingClaims}</span> 筆申報等待店員審核 →
+          </Link>
+        )}
 
         {/* 綁定提示 */}
         {!user.isBound && (

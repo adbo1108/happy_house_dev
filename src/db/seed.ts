@@ -30,6 +30,10 @@ import {
 } from "./schema";
 import { addDays, todayTaipei, periodKeyFor } from "@/lib/period";
 import { createTournament } from "@/lib/tournaments";
+import { reviewClaim, submitClaim } from "@/lib/claims";
+import { redeemReward } from "@/lib/rewards";
+import { setSetting } from "@/lib/settings";
+import { getBalance } from "@/lib/ledger";
 
 const args = new Set(process.argv.slice(2));
 const RESET = args.has("--reset");
@@ -281,7 +285,38 @@ async function seedDemo() {
     tournamentsCreated++;
   }
   console.log(`  建立 ${tournamentsCreated} 場，門檻任務已自動結算`);
-  // 申報 / 兌換的 demo 資料隨 M4 功能一起補上
+
+  console.log("▸ Demo 申報（開關打開）");
+  await setSetting(SETTING_KEYS.playerClaimsEnabled, "true");
+  const claimOf = async (userIdx: number, code: string, daysAgo: number, note: string) =>
+    submitClaim({ userId: ids[userIdx], missionTypeId: (await mission(code)).id, occurredOn: addDays(today, -daysAgo), note });
+  await claimOf(1, "share_deck", 0, "https://example.com/post/123 已 TAG 小屋");
+  await claimOf(2, "adversity_otk", 1, "被雅婷第二回合 OTK");
+  await claimOf(3, "rent_boardgame", 2, "租了卡坦島");
+  const approved = await claimOf(4, "teach_newbie", 3, "教新手小明打了一場");
+  await reviewClaim({ claimId: approved.id, actorId: staff.id, decision: "approve" });
+  const rejected = await claimOf(5, "share_deck", 4, "貼在私人社團");
+  await reviewClaim({ claimId: rejected.id, actorId: staff.id, decision: "reject", note: "需公開貼文並 TAG 小屋，私人社團不算" });
+  console.log("  3 筆待審、1 筆核准、1 筆駁回");
+
+  console.log("▸ Demo 兌換");
+  const catalog = await db.select().from(rewards);
+  const rewardByName = (n: string) => catalog.find((r) => r.name === n)!;
+  let redeemed = 0;
+  for (const [idx, name] of [
+    [0, "特典卡"],
+    [5, "森下第一層卡套"],
+    [6, "特典卡"],
+  ] as const) {
+    const r = rewardByName(name);
+    if ((await getBalance(ids[idx], season.id)) >= r.costHp) {
+      await redeemReward({ userId: ids[idx], rewardId: r.id, actorId: staff.id });
+      redeemed++;
+    }
+  }
+  // 讓一個品項有庫存，demo 可看到「剩 N」
+  await db.update(rewards).set({ stock: 3 }).where(eq(rewards.id, rewardByName("官方造型桌墊").id));
+  console.log(`  ${redeemed} 筆兌換；「官方造型桌墊」設庫存 3`);
   console.log("  demo 帳號密碼一律 demo1234；店員 staff@happyhouse.local");
 }
 

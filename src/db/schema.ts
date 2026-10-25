@@ -24,7 +24,7 @@ export type LedgerSource =
   | "redemption"
   | "reversal";
 
-export type ClaimStatus = "pending" | "approved" | "rejected";
+export type ClaimStatus = "pending" | "approved" | "rejected" | "cancelled";
 
 /** 門檻任務的自動結算規則（存成 JSON） */
 export type AutoRule =

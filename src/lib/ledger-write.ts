@@ -1,7 +1,7 @@
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auditLog, ledgerEntries, missionTypes, users, type LedgerEntry, type MissionType } from "@/db/schema";
+import { auditLog, ledgerEntries, missionTypes, rewards, users, type LedgerEntry, type MissionType } from "@/db/schema";
 import { PERIOD_LABEL, isValidDateStr, periodKeyFor, todayTaipei, type DateStr } from "./period";
 import { getSeasonFor } from "./seasons";
 
@@ -25,6 +25,9 @@ type RecordMissionInput = {
   overrideReason?: string | null;
   /** 雙方得點任務（如帶新玩家）的另一方 */
   relatedUserId?: number | null;
+  /** 店員直記（預設）或申報核准 */
+  source?: "staff_direct" | "claim_approved";
+  claimId?: number | null;
 };
 
 async function assertBound(userId: number, label = "此訓練家") {
@@ -92,6 +95,7 @@ export async function recordMission(input: RecordMissionInput): Promise<LedgerEn
     }
   }
 
+  const source = input.source ?? "staff_direct";
   return db.transaction(async (tx) => {
     const [entry] = await tx
       .insert(ledgerEntries)
@@ -99,8 +103,9 @@ export async function recordMission(input: RecordMissionInput): Promise<LedgerEn
         userId: input.userId,
         seasonId: season.id,
         delta: mission.hp,
-        source: "staff_direct",
+        source,
         missionTypeId: mission.id,
+        claimId: input.claimId ?? null,
         relatedUserId,
         periodKey,
         note: input.note?.trim() || null,
@@ -115,8 +120,9 @@ export async function recordMission(input: RecordMissionInput): Promise<LedgerEn
         userId: relatedUserId,
         seasonId: season.id,
         delta: mission.relatedHp,
-        source: "staff_direct",
+        source,
         missionTypeId: mission.id,
+        claimId: input.claimId ?? null,
         relatedUserId: input.userId,
         periodKey,
         note: input.note?.trim() || null,
@@ -147,26 +153,36 @@ export async function reverseEntry(input: { entryId: number; actorId: number; re
     .get();
   if (already) throw new LedgerError("這筆已經沖銷過了");
 
-  const [entry] = await db
-    .insert(ledgerEntries)
-    .values({
-      userId: original.userId,
-      seasonId: original.seasonId,
-      delta: -original.delta,
-      source: "reversal",
-      missionTypeId: original.missionTypeId,
-      rewardId: original.rewardId,
-      tournamentId: original.tournamentId,
-      claimId: original.claimId,
-      reversesId: original.id,
-      relatedUserId: original.relatedUserId,
-      periodKey: original.periodKey,
-      note: reason,
-      createdBy: input.actorId,
-      occurredOn: todayTaipei(),
-    })
-    .returning();
-  return entry;
+  return db.transaction(async (tx) => {
+    const [entry] = await tx
+      .insert(ledgerEntries)
+      .values({
+        userId: original.userId,
+        seasonId: original.seasonId,
+        delta: -original.delta,
+        source: "reversal",
+        missionTypeId: original.missionTypeId,
+        rewardId: original.rewardId,
+        tournamentId: original.tournamentId,
+        claimId: original.claimId,
+        reversesId: original.id,
+        relatedUserId: original.relatedUserId,
+        periodKey: original.periodKey,
+        note: reason,
+        createdBy: input.actorId,
+        occurredOn: todayTaipei(),
+      })
+      .returning();
+
+    // 沖銷兌換 → 有管庫存的獎勵補回一件
+    if (original.source === "redemption" && original.rewardId) {
+      await tx
+        .update(rewards)
+        .set({ stock: sql`${rewards.stock} + 1` })
+        .where(and(eq(rewards.id, original.rewardId), isNotNull(rewards.stock)));
+    }
+    return entry;
+  });
 }
 
 /** 店員當面核對官方編號後綁定；之後才能累點 */

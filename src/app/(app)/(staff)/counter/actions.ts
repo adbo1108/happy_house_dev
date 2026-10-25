@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { LedgerError, bindUser, recordMission, reverseEntry } from "@/lib/ledger-write";
+import { redeemReward } from "@/lib/rewards";
 import { findUserByTrainerNo } from "@/lib/users";
 
 export type ActionState = {
@@ -61,6 +62,17 @@ export async function reverseEntryAction(prev: ActionState, fd: FormData): Promi
     await reverseEntry({ entryId: num(fd, "entryId"), reason: str(fd, "reason"), actorId: actor.id });
     revalidatePath(`/counter/${str(fd, "trainerNo")}`);
     return { ok: true, message: "已沖銷", seq: (prev?.seq ?? 0) + 1 };
+  } catch (e) {
+    return fail(e, prev);
+  }
+}
+
+export async function redeemRewardAction(prev: ActionState, fd: FormData): Promise<ActionState> {
+  const actor = await requireRole("staff");
+  try {
+    const r = await redeemReward({ userId: num(fd, "userId"), rewardId: num(fd, "rewardId"), note: str(fd, "note"), actorId: actor.id });
+    revalidatePath(`/counter/${str(fd, "trainerNo")}`);
+    return { ok: true, message: `已兌換「${r.reward.name}」，剩餘 ${r.balanceAfter} HP`, seq: (prev?.seq ?? 0) + 1 };
   } catch (e) {
     return fail(e, prev);
   }

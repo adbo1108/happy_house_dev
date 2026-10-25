@@ -25,4 +25,6 @@ if (process.env.NODE_ENV !== "production") globalForDb.__hhClient = client;
 
 export const db = drizzle(client, { schema });
 export type Db = typeof db;
+/** db 或交易內的 tx 都能用 */
+export type Dbx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 export { schema };
