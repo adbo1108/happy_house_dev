@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env — 本機設定不進版控
+.env
+.env.local
+.env*.local
+
+# 本機 SQLite 資料庫
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# dev https 自簽憑證
+certificates/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
