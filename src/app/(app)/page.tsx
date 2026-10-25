@@ -2,13 +2,20 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getCurrentSeason } from "@/lib/seasons";
 import { getBalance, listEntries } from "@/lib/ledger";
+import { todayTaipei } from "@/lib/period";
+import { getProgress } from "@/lib/settlement";
 import { EntryRow } from "@/components/EntryRow";
+import { ProgressList } from "@/components/ProgressList";
 import { QrCode } from "@/components/QrCode";
 
 export default async function HomePage() {
   const user = await requireUser();
   const season = await getCurrentSeason();
-  const [balance, recent] = await Promise.all([getBalance(user.id, season.id), listEntries(user.id, season.id, 8)]);
+  const [balance, recent, progress] = await Promise.all([
+    getBalance(user.id, season.id),
+    listEntries(user.id, season.id, 8),
+    getProgress(user.id, todayTaipei()),
+  ]);
 
   return (
     // 手機單欄；桌機左欄（餘額 + QR）/ 右欄（進度 + 明細）
@@ -40,10 +47,13 @@ export default async function HomePage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {/* 進度（M3 接上賽事後填入） */}
+        {/* 門檻任務進度 */}
         <section className="surface p-5">
-          <h2 className="mb-3 font-bold">本週／本月進度</h2>
-          <p className="text-muted text-sm">參加比賽後，這裡會顯示你離週／月門檻獎勵還差幾場。</p>
+          <h2 className="mb-3 font-bold">門檻任務進度</h2>
+          {progress.week.tournaments === 0 && progress.month.tournaments === 0 ? (
+            <p className="text-muted mb-3 text-sm">參加比賽後，這裡會顯示你離週／月門檻獎勵還差幾場。</p>
+          ) : null}
+          <ProgressList progress={progress} />
         </section>
 
         {/* 最近異動 */}

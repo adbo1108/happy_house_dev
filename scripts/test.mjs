@@ -10,7 +10,7 @@ const run = (cmd) => execSync(cmd, { cwd: root, stdio: "inherit", env });
 
 console.log("━━ 準備測試資料庫 data/test.db");
 run("npx drizzle-kit migrate");
-run("npx tsx src/db/seed.ts --demo --reset");
+run("node --conditions=react-server --import tsx src/db/seed.ts --demo --reset");
 
 const files = readdirSync(join(root, "tests")).filter((f) => f.endsWith(".test.mts")).sort();
 let failed = 0;

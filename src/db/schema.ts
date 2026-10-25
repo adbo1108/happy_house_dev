@@ -228,10 +228,9 @@ export const ledgerEntries = sqliteTable(
   (t) => [
     index("ledger_user_season_idx").on(t.userId, t.seasonId),
     index("ledger_user_mission_period_idx").on(t.userId, t.missionTypeId, t.periodKey),
-    // 系統結算：每人每規則每週期只發一次
-    uniqueIndex("ledger_system_rule_uq")
-      .on(t.userId, t.missionTypeId, t.periodKey)
-      .where(sql`source = 'system_rule'`),
+    index("ledger_tournament_idx").on(t.tournamentId),
+    // 系統結算「每人每規則每週期只有一筆有效獎勵」由 lib/settlement 保證：
+    // 撤銷（沖銷）後重新達標需要能再發一筆，所以不能用唯一索引
   ],
 );
 

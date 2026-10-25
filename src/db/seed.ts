@@ -29,6 +29,7 @@ import {
   type Period,
 } from "./schema";
 import { addDays, todayTaipei, periodKeyFor } from "@/lib/period";
+import { createTournament } from "@/lib/tournaments";
 
 const args = new Set(process.argv.slice(2));
 const RESET = args.has("--reset");
@@ -249,7 +250,38 @@ async function seedDemo() {
       });
     }
   }
-  // 賽事 / 申報 / 兌換的 demo 資料隨 M3、M4 功能一起補上
+  console.log("▸ Demo 賽事（過去四週，含今日一場）");
+  const types = await db.select().from(tournamentTypes);
+  const typeByName = (n: string) => types.find((t) => t.name === n)!;
+  const plan: { daysAgo: number; type: string; name?: string }[] = [
+    { daysAgo: 27, type: "道館賽" },
+    { daysAgo: 24, type: "寶可夢日" },
+    { daysAgo: 20, type: "道館賽" },
+    { daysAgo: 17, type: "超級球", name: "月例超級球賽" },
+    { daysAgo: 13, type: "道館賽" },
+    { daysAgo: 10, type: "寶可夢日" },
+    { daysAgo: 6, type: "其他", name: "店內友誼賽" },
+    { daysAgo: 3, type: "道館賽" },
+    { daysAgo: 0, type: "道館賽", name: "今日道館賽" },
+  ];
+  const bound = ids.slice(0, 10);
+  let tournamentsCreated = 0;
+  for (const p of plan) {
+    const heldOn = addDays(today, -p.daysAgo);
+    if (heldOn < season.startsOn) continue; // 年初時略過落在上一賽季的場次
+    const n = 6 + Math.floor(rnd() * 4);
+    const roster = [...bound].sort(() => rnd() - 0.5).slice(0, n);
+    await createTournament({
+      typeId: typeByName(p.type).id,
+      heldOn,
+      name: p.name,
+      actorId: staff.id,
+      entries: roster.map((userId) => ({ userId, wins: Math.floor(rnd() * 4), completed: rnd() > 0.15 })),
+    });
+    tournamentsCreated++;
+  }
+  console.log(`  建立 ${tournamentsCreated} 場，門檻任務已自動結算`);
+  // 申報 / 兌換的 demo 資料隨 M4 功能一起補上
   console.log("  demo 帳號密碼一律 demo1234；店員 staff@happyhouse.local");
 }
 

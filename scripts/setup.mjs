@@ -48,7 +48,7 @@ mkdirSync(join(root, "data"), { recursive: true }); // zip / clone 不會帶空�
 run("npx drizzle-kit migrate");
 
 step(demo ? "匯入目錄 + demo 資料" : "匯入目錄與管理者");
-run(demo ? "npx tsx src/db/seed.ts --demo --reset" : "npx tsx src/db/seed.ts");
+run(demo ? "node --conditions=react-server --import tsx src/db/seed.ts --demo --reset" : "node --conditions=react-server --import tsx src/db/seed.ts");
 
 // 5. 完成
 console.log(`

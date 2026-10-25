@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryRow } from "@/components/EntryRow";
+import { ProgressList } from "@/components/ProgressList";
 import { ROLE_LABEL } from "@/lib/auth";
 import { getBalance, listEntries, canReverse } from "@/lib/ledger";
 import { groupByCategory, listManualMissions } from "@/lib/missions";
 import { todayTaipei } from "@/lib/period";
 import { getCurrentSeason } from "@/lib/seasons";
+import { getProgress } from "@/lib/settlement";
 import { findUserByTrainerNo } from "@/lib/users";
 import { bindUserAction } from "../actions";
 import { RecordPanel } from "./RecordPanel";
@@ -20,10 +22,11 @@ export default async function PlayerCounterPage({ params }: { params: Promise<{ 
   if (!player) notFound();
 
   const season = await getCurrentSeason();
-  const [balance, entries, missions] = await Promise.all([
+  const [balance, entries, missions, progress] = await Promise.all([
     getBalance(player.id, season.id),
     listEntries(player.id, season.id, 30),
     listManualMissions(),
+    getProgress(player.id, todayTaipei()),
   ]);
 
   return (
@@ -64,6 +67,12 @@ export default async function PlayerCounterPage({ params }: { params: Promise<{ 
               <p className="text-4xl font-black text-brand-600 tabular-nums">{balance}</p>
               <p className="text-muted text-xs">HP</p>
             </div>
+          </section>
+
+          {/* 門檻進度 */}
+          <section className="surface p-5">
+            <h2 className="mb-3 font-bold">門檻任務進度</h2>
+            <ProgressList progress={progress} compact />
           </section>
 
           {/* 記點 */}
