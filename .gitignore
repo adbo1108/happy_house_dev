@@ -25,3 +25,5 @@ certificates/
 .DS_Store
 Thumbs.db
 *.log
+# 本機個人權限設定不進版控
+.claude/settings.local.json
