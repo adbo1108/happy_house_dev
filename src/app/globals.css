@@ -43,9 +43,13 @@
   }
 }
 
+/* 背景只畫在 html：body 保持透明，固定定位、z-index 為負的浮水印（Backdrop）才會在背景之上、內容之下 */
+html {
+  background: var(--bg);
+}
+
 html,
 body {
-  background: var(--bg);
   color: var(--text);
   -webkit-tap-highlight-color: transparent;
 }
