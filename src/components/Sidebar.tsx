@@ -39,14 +39,9 @@ export function Sidebar({ displayName, roleLabel, isStaff, isAdmin }: Props) {
 
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col border-r border-default bg-(--surface) p-4 lg:flex">
-      <Link href="/" className="mb-6 flex items-center gap-2 px-2">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-sm font-black text-white">
-          HP
-        </span>
-        <div className="leading-tight">
-          <p className="font-bold">快樂小屋</p>
-          <p className="text-muted text-xs">HP 存摺</p>
-        </div>
+      <Link href="/" className="mb-6 flex flex-col items-center gap-2 px-2 pt-2">
+        <img src="/images/joy-house-logo.png" alt="快樂小屋 JOY HOUSE" className="h-28 w-auto" />
+        <p className="text-muted text-xs">HP 存摺</p>
       </Link>
 
       <nav className="flex flex-1 flex-col gap-6 overflow-y-auto">

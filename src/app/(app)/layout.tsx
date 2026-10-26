@@ -23,9 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-20 border-b border-default bg-(--bg)/90 backdrop-blur lg:hidden">
           <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between px-4">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-sm font-black text-white">
-                HP
-              </span>
+              <img src="/images/joy-house-mark.png" alt="" className="h-8 w-auto" />
               <span className="font-bold">快樂小屋</span>
             </div>
             <form action={logout} className="flex items-center gap-3">

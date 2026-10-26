@@ -1,11 +1,17 @@
-// 產生 PWA icon（192 / 512）：橘色圓角方塊 + 白色「HP」像素字。
-// 純 Node，不依賴任何影像套件，所以 demo 機器零安裝。
+// 備援用：產生 PWA icon（192 / 512）— 橘色圓角方塊 + 白色「HP」像素字。
+// 正式的 icon 是店家 logo，已放在 public/icons 並進版控；此腳本只在 icon 不存在時才產生，
+// 不會覆蓋 logo 版。純 Node，不依賴任何影像套件。
 import { deflateSync } from "node:zlib";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "icons");
+
+if (existsSync(join(OUT, "icon-512.png")) && existsSync(join(OUT, "icon-192.png"))) {
+  console.log("icons already exist (store logo), skipping");
+  process.exit(0);
+}
 const BG = [0xf9, 0x73, 0x16]; // brand-500
 const FG = [0xff, 0xff, 0xff];
 
