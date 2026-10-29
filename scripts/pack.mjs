@@ -46,6 +46,7 @@ mkdirSync(out, { recursive: true });
 sh(`git bundle create "${join(out, "happy_house.bundle")}" --all`);
 const head = sh("git log --oneline -1").trim();
 const count = sh("git rev-list --count HEAD").trim();
+const branch = sh("git branch --show-current").trim() || "master";
 
 const extras = [];
 for (const f of ["data/happy.db", ".env.local"]) {
@@ -84,7 +85,7 @@ ${extras.map((f) => `  ${f.replace("/", "__").padEnd(20)} 原路徑 ${f}`).join(
 
 把開發成果搬回來
   在新電腦：git bundle create back.bundle --all
-  在舊電腦：git pull back.bundle main
+  在舊電腦：git pull back.bundle ${branch}
 `,
   "utf8",
 );
