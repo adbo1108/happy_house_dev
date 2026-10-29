@@ -20,7 +20,8 @@
     "db:seed": "node --conditions=react-server --import tsx src/db/seed.ts",
     "demo:reset": "node --conditions=react-server --import tsx src/db/seed.ts --demo --reset",
     "icons": "node scripts/gen-icons.mjs",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs",
+    "pack:dev": "node scripts/pack.mjs --dev"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

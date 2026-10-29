@@ -48,6 +48,14 @@ npm run dev
 - 想帶著目前資料走：另外複製 `data/happy.db` 到筆電同一位置（setup 之後、dev 之前）
 - 若之後有 GitHub 私有 repo，`git clone` 後一樣 `npm run setup`
 
+### 搬去另一台電腦繼續開發（要帶 git 歷史）
+
+```bash
+npm run pack:dev                # 產生 ../happy_house-dev-YYYYMMDD/（含 git bundle、目前資料庫、.env.local、README.txt）
+```
+
+新電腦照資料夾內 `README.txt`：`git clone happy_house.bundle happy_house` → 放回資料庫與 `.env.local` → `npm install` → `npm run db:migrate` → `npm run dev`。
+
 ## 功能
 
 | 角色 | 功能 |
