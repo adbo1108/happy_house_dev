@@ -79,10 +79,15 @@ if (existsSync(projectsDir)) {
     claude.sessions = readdirSync(src).filter((n) => n.endsWith(".jsonl")).length;
   }
 }
+// 技能：只帶真正的技能資料夾（含 SKILL.md），略過 .trash、synced 等機器專屬目錄
 const skillsDir = join(claudeHome, "skills");
 if (existsSync(skillsDir)) {
-  cpSync(skillsDir, join(claudeOut, "skills"), { recursive: true });
-  claude.skills = readdirSync(skillsDir);
+  for (const name of readdirSync(skillsDir)) {
+    if (existsSync(join(skillsDir, name, "SKILL.md"))) {
+      cpSync(join(skillsDir, name), join(claudeOut, "skills", name), { recursive: true });
+      claude.skills.push(name);
+    }
+  }
 }
 if (existsSync(join(root, ".claude", "settings.local.json"))) {
   mkdirSync(claudeOut, { recursive: true });
