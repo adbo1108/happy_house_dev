@@ -29,7 +29,7 @@ import {
   type Period,
 } from "./schema";
 import { addDays, todayTaipei, periodKeyFor } from "@/lib/period";
-import { createTournament } from "@/lib/tournaments";
+import { createTournament, joinTournament, submitResult } from "@/lib/tournaments";
 import { reviewClaim, submitClaim } from "@/lib/claims";
 import { redeemReward } from "@/lib/rewards";
 import { setSetting } from "@/lib/settings";
@@ -280,11 +280,22 @@ async function seedDemo() {
       heldOn,
       name: p.name,
       actorId: staff.id,
+      status: "closed", // 過去的場次已結束、停止報名
       entries: roster.map((userId) => ({ userId, wins: Math.floor(rnd() * 4), completed: rnd() > 0.15 })),
     });
     tournamentsCreated++;
   }
   console.log(`  建立 ${tournamentsCreated} 場，門檻任務已自動結算`);
+
+  console.log("▸ Demo 招募中賽事（玩家自助報名 / 回報待審）");
+  // 只建殼、開放報名；玩家自己加入，部分已回報成績等待審核
+  const openTour = await createTournament({ typeId: typeByName("超級球").id, heldOn: today, name: "今晚自助超級球賽", actorId: staff.id });
+  const j0 = await joinTournament({ tournamentId: openTour.id, userId: ids[0] }); // 小智：報名並回報
+  await submitResult({ entryId: j0.entry.id, userId: ids[0], wins: 2, completed: true });
+  const j1 = await joinTournament({ tournamentId: openTour.id, userId: ids[1] }); // 小霞：報名並回報
+  await submitResult({ entryId: j1.entry.id, userId: ids[1], wins: 1, completed: true });
+  await joinTournament({ tournamentId: openTour.id, userId: ids[2] }); // 阿誠：只報名、還沒回報
+  console.log(`  報名碼 ${openTour.joinCode}：3 人報名，2 筆成績待審`);
 
   console.log("▸ Demo 申報（開關打開、當月屬性：水）");
   await setSetting(SETTING_KEYS.playerClaimsEnabled, "true");

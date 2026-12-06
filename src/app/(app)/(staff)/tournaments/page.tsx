@@ -12,7 +12,7 @@ export default async function TournamentsPage() {
     <>
       <PageHeader
         title="賽事"
-        description="建立一場賽事，一次記錄所有參賽者的參賽、勝場與完賽點數"
+        description="建立賽事開放玩家自助報名、審核回報成績；也可當場直接記名單"
         action={
           <Link href="/tournaments/new" className="btn btn-primary shrink-0">
             ＋ 新增賽事
@@ -37,10 +37,16 @@ export default async function TournamentsPage() {
                       {t.name && <span className="text-muted ml-1 font-normal">・{t.name}</span>}
                     </p>
                     <p className="text-muted text-xs">
-                      {t.heldOn}・{t.createdByName} 記錄
+                      {t.heldOn}・{t.createdByName} 建立
                     </p>
                   </div>
-                  <span className="shrink-0 text-sm tabular-nums">{t.entryCount} 人</span>
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${t.status === "open" ? "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200" : "bg-stone-200 text-stone-600 dark:bg-stone-700 dark:text-stone-300"}`}>
+                      {t.status === "open" ? "招募中" : "已截止"}
+                    </span>
+                    <span className="text-muted text-xs tabular-nums">{t.entryCount} 人入帳</span>
+                    {t.pendingCount > 0 && <span className="text-xs font-medium text-amber-600">{t.pendingCount} 待審</span>}
+                  </div>
                 </Link>
               </li>
             ))}
@@ -54,8 +60,10 @@ export default async function TournamentsPage() {
                   <th className="px-4 py-3 font-semibold">日期</th>
                   <th className="px-4 py-3 font-semibold">類型</th>
                   <th className="px-4 py-3 font-semibold">名稱</th>
-                  <th className="px-4 py-3 text-right font-semibold">參賽</th>
-                  <th className="px-4 py-3 font-semibold">記錄者</th>
+                  <th className="px-4 py-3 font-semibold">狀態</th>
+                  <th className="px-4 py-3 text-right font-semibold">入帳</th>
+                  <th className="px-4 py-3 text-right font-semibold">待審</th>
+                  <th className="px-4 py-3 font-semibold">建立者</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-(--border)">
@@ -71,7 +79,15 @@ export default async function TournamentsPage() {
                       {t.bonusHp > 0 && <span className="text-muted ml-1 text-xs">+{t.bonusHp}</span>}
                     </td>
                     <td className="text-muted px-4 py-3">{t.name ?? "—"}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{t.entryCount} 人</td>
+                    <td className="px-4 py-3">
+                      <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${t.status === "open" ? "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200" : "bg-stone-200 text-stone-600 dark:bg-stone-700 dark:text-stone-300"}`}>
+                        {t.status === "open" ? "招募中" : "已截止"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">{t.entryCount}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {t.pendingCount > 0 ? <span className="font-medium text-amber-600">{t.pendingCount}</span> : <span className="text-muted">—</span>}
+                    </td>
                     <td className="text-muted px-4 py-3">{t.createdByName}</td>
                   </tr>
                 ))}

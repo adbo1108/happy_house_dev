@@ -18,7 +18,15 @@ export async function statsInRange(dbx: Dbx, userId: number, start: DateStr, end
     })
     .from(tournamentEntries)
     .innerJoin(tournaments, eq(tournamentEntries.tournamentId, tournaments.id))
-    .where(and(eq(tournamentEntries.userId, userId), gte(tournaments.heldOn, start), lte(tournaments.heldOn, end)))
+    .where(
+      and(
+        eq(tournamentEntries.userId, userId),
+        // 只計已核准入帳的成績；報名中 / 待審 / 已駁回不觸發門檻任務
+        eq(tournamentEntries.status, "approved"),
+        gte(tournaments.heldOn, start),
+        lte(tournaments.heldOn, end),
+      ),
+    )
     .get();
   return { tournaments: row?.tournaments ?? 0, wins: row?.wins ?? 0, types: row?.types ?? 0 };
 }

@@ -43,15 +43,22 @@ export function TournamentForm({ types, players, today, seasonStart }: Props) {
         <div className="text-muted rounded-xl bg-stone-50 p-3 text-xs leading-relaxed dark:bg-stone-900">
           每位參賽者：參賽 +1、每勝 +1、完賽 +1、再加該類型的參加加分。
           <br />
-          送出後自動檢查「本週 2 場／3 勝」「本月 6 場／10 勝／3 種賽事」。
+          自動檢查「本週 2 場／3 勝」「本月 6 場／10 勝／3 種賽事」。
         </div>
       </section>
 
       <section className="surface flex flex-col gap-4 p-5">
-        <h2 className="font-bold">參賽名單</h2>
+        <h2 className="font-bold">
+          參賽名單 <span className="text-muted text-sm font-normal">（選填）</span>
+        </h2>
+        <p className="text-muted -mt-2 text-xs leading-relaxed">
+          留空直接建立 → 賽事開放報名，玩家自己在手機上加入、賽後回報成績供你審核。
+          <br />
+          現在就想記好的人也可以直接加進名單，這些人會立即入帳。
+        </p>
         <RosterPicker players={players} />
         <FormError message={state?.error} />
-        <SubmitButton className="btn btn-primary w-full lg:w-auto lg:self-end">送出並記錄點數</SubmitButton>
+        <SubmitButton className="btn btn-primary w-full lg:w-auto lg:self-end">建立賽事</SubmitButton>
       </section>
     </form>
   );

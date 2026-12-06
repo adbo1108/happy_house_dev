@@ -26,6 +26,12 @@ export type LedgerSource =
 
 export type ClaimStatus = "pending" | "approved" | "rejected" | "cancelled";
 
+/** 賽事生命週期：招募中可自助報名；截止後只進審核與結算 */
+export type TournamentStatus = "open" | "closed";
+
+/** 參賽者狀態機：報名→回報成績待審→核准入帳 / 駁回 */
+export type EntryStatus = "registered" | "pending" | "approved" | "rejected";
+
 /** 門檻任務的自動結算規則（存成 JSON） */
 export type AutoRule =
   | { kind: "tournament_count"; scope: "week" | "month"; threshold: number }
@@ -143,12 +149,15 @@ export const tournaments = sqliteTable(
       .references(() => tournamentTypes.id),
     heldOn: text("held_on").notNull(), // YYYY-MM-DD
     name: text("name"),
+    status: text("status").$type<TournamentStatus>().notNull().default("open"),
+    /** 玩家自助報名用的短碼 */
+    joinCode: text("join_code"),
     createdBy: integer("created_by")
       .notNull()
       .references(() => users.id),
     createdAt: createdAt(),
   },
-  (t) => [index("tournaments_held_on_idx").on(t.heldOn)],
+  (t) => [index("tournaments_held_on_idx").on(t.heldOn), uniqueIndex("tournaments_join_code_uq").on(t.joinCode)],
 );
 
 export const tournamentEntries = sqliteTable(
@@ -163,11 +172,18 @@ export const tournamentEntries = sqliteTable(
       .references(() => users.id),
     wins: integer("wins").notNull().default(0),
     completed: integer("completed", { mode: "boolean" }).notNull().default(true),
+    status: text("status").$type<EntryStatus>().notNull().default("approved"),
+    /** 玩家送出成績回報的時間 */
+    reportedAt: integer("reported_at", { mode: "timestamp" }),
+    reviewedBy: integer("reviewed_by").references(() => users.id),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp" }),
+    reviewNote: text("review_note"),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex("tournament_entries_uq").on(t.tournamentId, t.userId),
     index("tournament_entries_user_idx").on(t.userId),
+    index("tournament_entries_status_idx").on(t.status),
   ],
 );
 
@@ -285,6 +301,8 @@ export const auditLog = sqliteTable(
 export type User = typeof users.$inferSelect;
 export type MissionType = typeof missionTypes.$inferSelect;
 export type TournamentType = typeof tournamentTypes.$inferSelect;
+export type Tournament = typeof tournaments.$inferSelect;
+export type TournamentEntry = typeof tournamentEntries.$inferSelect;
 export type Reward = typeof rewards.$inferSelect;
 export type RewardTier = typeof rewardTiers.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;

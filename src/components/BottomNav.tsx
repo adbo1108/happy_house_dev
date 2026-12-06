@@ -10,7 +10,10 @@ export function BottomNav() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-default bg-(--surface) pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto grid h-16 w-full max-w-md grid-cols-5">
+      <ul
+        className="mx-auto grid h-16 w-full max-w-md"
+        style={{ gridTemplateColumns: `repeat(${PLAYER_NAV.length}, minmax(0, 1fr))` }}
+      >
         {PLAYER_NAV.map((it) => {
           const active = isActive(path, it.href);
           return (

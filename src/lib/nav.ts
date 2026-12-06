@@ -4,6 +4,7 @@ export type NavItem = { href: string; label: string; icon: string };
 
 export const PLAYER_NAV: NavItem[] = [
   { href: "/", label: "首頁", icon: "⌂" },
+  { href: "/events", label: "賽事", icon: "⚑" },
   { href: "/history", label: "明細", icon: "≡" },
   { href: "/rewards", label: "獎勵", icon: "★" },
   { href: "/claims", label: "申報", icon: "✎" },

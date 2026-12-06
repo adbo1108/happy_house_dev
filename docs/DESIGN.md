@@ -71,7 +71,17 @@
 
 ### 4.3 賽事（tournament）與批次記錄
 
-店員建立一場賽事：**賽事類型、日期、名稱（選填）**，然後一次勾選參賽者、填各自勝場數、是否完賽。送出後系統替每人產生：
+店員建立一場賽事：**賽事類型、日期、名稱（選填）**。建立後有兩種記錄路徑，可混用：
+
+**A. 店員當場批次記錄（原流程）**：建立時直接勾選參賽者、填各自勝場數與是否完賽，送出後立即入帳。這些參賽列狀態為 `approved`。
+
+**B. 玩家自助報名 + 回報審核（新流程）**：建立時留空名單 → 賽事為 `open`（招募中）並產生**報名碼**。
+- 玩家在手機「賽事」頁瀏覽招募中賽事、或輸入報名碼 / 掃桌上 QR 自行加入（狀態 `registered`，尚無點數）。
+- 賽後玩家自行回報勝場與是否完賽 → 狀態 `pending`（待審）。
+- 店員在「審核」頁逐筆核准（可一併更正勝場 / 完賽）或駁回（理由必填）；**核准當下才入帳**（狀態 `approved`），此時才觸發門檻任務結算。
+- 報名需**已綁定**；店員可隨時「截止 / 重新開放報名」（`open` ↔ `closed`）。
+
+兩種路徑每人每場都只有一筆參賽列（`tournament_entries` 對 `(tournament_id, user_id)` 唯一）。核准後產生的點數與 A 路徑完全相同：
 
 - 參賽 **+1**
 - 每勝 **+1**
@@ -182,6 +192,7 @@
 |---|---|
 | `/login` `/register` | 登入、註冊 |
 | `/` | 本賽季餘額（大字）、個人 QR、本週／本月進度條、待審申報、最近異動 |
+| `/events` | 招募中賽事（瀏覽報名 / 報名碼加入）、我的參賽與賽後成績回報 |
 | `/history` | 全部異動明細，可切換歷年賽季 |
 | `/rewards` | 獎勵目錄，顯示「還差多少 HP」 |
 | `/claims` | 提交申報（開關開啟時）、我的申報列表 |
@@ -192,10 +203,10 @@
 |---|---|
 | `/counter` | 掃 QR / 搜尋（輸入完整編號直達） |
 | `/counter/[trainerNo]` | 玩家卡（名稱、編號、餘額、門檻進度、待審數）→ 綁定、依類別快捷記點（上限覆寫）、兌換獎勵、最近異動與沖銷 |
-| `/tournaments` | 賽事列表 |
-| `/tournaments/new` | 建立賽事：類型、日期、名稱；名單以搜尋或連續掃 QR 加入，逐人填勝場與完賽 |
-| `/tournaments/[id]` | 參賽者與本場點數、觸發的門檻獎勵（含已撤銷）、補登、移除 |
-| `/reviews` | 待審申報佇列，核准（撞上限時要求覆寫理由）/ 駁回（理由必填）、最近處理 |
+| `/tournaments` | 賽事列表（含招募中 / 已截止狀態、待審筆數） |
+| `/tournaments/new` | 建立賽事：類型、日期、名稱；名單**選填**（留空則開放自助報名），可當場搜尋 / 掃 QR 加入逐人填勝場與完賽 |
+| `/tournaments/[id]` | 參賽者（含各自狀態）與本場點數、報名碼與 QR、開放／截止報名切換、觸發的門檻獎勵（含已撤銷）、當場補登、移除 |
+| `/reviews` | **賽事成績待審**（核准可更正勝場／完賽）＋ 待審申報佇列（核准撞上限時要求覆寫理由）/ 駁回（理由必填）、最近處理 |
 
 ### 管理者（再多出）
 | 路徑 | 內容 |
@@ -220,8 +231,10 @@ seasons          id, name, starts_on, ends_on, closed_at
 mission_types    id, code!, name, category, hp, period (none|day|week|month|season),
                  max_per_period, auto_rule (json|null), player_claimable, active, sort
 tournament_types id, name, bonus_hp, active, sort
-tournaments      id, type_id, held_on, name, created_by, created_at
-tournament_entries id, tournament_id, user_id, wins, completed, created_at
+tournaments      id, type_id, held_on, name, status (open|closed), join_code!, created_by, created_at
+tournament_entries id, tournament_id, user_id, wins, completed,
+                 status (registered|pending|approved|rejected), reported_at,
+                 reviewed_by, reviewed_at, review_note, created_at
 ledger_entries   id, user_id, season_id, delta, source, mission_type_id, reward_id,
                  tournament_id, claim_id, reverses_id, related_user_id,
                  period_key, note, override_reason, created_by, occurred_on, created_at
@@ -235,6 +248,8 @@ audit_log        id, actor_id, action, target, detail, created_at   ← 管理�
 ```
 
 `!` = 唯一。`ledger_entries` 只有 INSERT，沒有 UPDATE / DELETE。
+`tournaments.status` 為 `open`（招募中、玩家可自助報名）/ `closed`（截止）；`join_code` 是報名碼（唯一，NULL 允許多筆）。
+`tournament_entries.status`：`registered`（已報名未回報）→ `pending`（已回報待審）→ `approved`（已核准入帳）/ `rejected`（已駁回）；店員當場記的名單直接是 `approved`。**只有 `approved` 的參賽列會計入門檻任務結算**（見 §4.4 的 `statsInRange`）。
 `claims.status`：pending / approved / rejected / cancelled（玩家自行取消）。
 系統結算的「每人每規則每週期一筆有效獎勵」由程式保證（見 §4.4），不設唯一索引。
 `period_key`（例如 `2026-W43`、`2026-10`）讓週期限制與自動結算的查詢是單純索引比對。
@@ -278,6 +293,7 @@ npm test             # 業務邏輯測試：獨立 data/test.db，直接呼叫 s
 | M4 | 申報審核 + 獎勵兌換（庫存）+ 目錄 | 完整主線跑通 | ✓ |
 | M5 | 管理後台 + 賽季 + 操作紀錄 | 店家自己改目錄 | ✓ |
 | M6 | Demo 打磨：正式 build、demo 腳本、部署文件、打包驗證 | 到店 demo | ✓ |
+| M7 | 玩家自助報名賽事 + 賽後回報成績 + 店員審核；賽事狀態與報名碼 | 玩家手機自己加入賽事、回報成績、店員審核入帳 | ✓ |
 
 每個里程碑一個 git commit（純本機）。
 
@@ -319,4 +335,5 @@ npm test             # 業務邏輯測試：獨立 data/test.db，直接呼叫 s
 | 版面 | 依螢幕寬度切換（1024px），不依角色：手機底部導覽、桌機側欄。 |
 | 可攜性 | `npm run pack` → 新電腦 `npm run setup -- --demo`；git / zip 不含空目錄，`data/.gitkeep` + setup 與 db 連線時 `mkdir` 三層保險。 |
 | 賽季提前結算 | 舊賽季結束於昨天並關閉，新賽季從今天起到年底；同日不可重複結算；結算後不能補記舊賽季日期。 |
-| 測試 | `npm test` 每個測試檔重灌一次 `data/test.db`，直接呼叫 `src/lib`，共 4 檔 103 案例。 |
+| 測試 | `npm test` 每個測試檔重灌一次 `data/test.db`，直接呼叫 `src/lib`。 |
+| 自助報名（M7） | 賽事加 `status`／`join_code`、參賽列加 `status` 狀態機。核准走與建立賽事相同的 `writeEntryLedger` + `settleUser`，比照申報審核「先條件更新佔住、寫帳失敗還原」避免雙擊重複入帳。**結算只計 `approved`**（`statsInRange` 加 `status='approved'`），否則剛報名未審者會誤觸門檻。原「建立即批次入帳」路徑維持（entry 直接 `approved`），故向下相容。 |

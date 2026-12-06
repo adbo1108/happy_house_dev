@@ -3,7 +3,7 @@ const { db } = await import("@/db");
 const { users, missionTypes, tournamentTypes, ledgerEntries } = await import("@/db/schema");
 const { and, eq, sql } = await import("drizzle-orm");
 const { hash } = await import("@node-rs/argon2");
-const { createTournament, addEntries, removeEntry, getTournamentDetail } = await import("@/lib/tournaments");
+const { createTournament, addEntries, removeEntry, getTournamentDetail, joinTournament, submitResult, reviewEntry, cancelRegistration, setTournamentStatus, countPendingEntries } = await import("@/lib/tournaments");
 const { settleUser } = await import("@/lib/settlement");
 const { getBalance } = await import("@/lib/ledger");
 const { getCurrentSeason } = await import("@/lib/seasons");
@@ -82,11 +82,67 @@ check("三種賽事獎勵再次有效（恰 1 筆）", (await activeAwards(A, "m
 // ── 驗證
 await expectErr("未綁定參賽者", () => createTournament({ typeId: gym.id, heldOn: d, actorId: staff.id, entries: [{ userId: U.id, wins: 0, completed: true }] }));
 await expectErr("重複參賽者", () => createTournament({ typeId: gym.id, heldOn: d, actorId: staff.id, entries: [{ userId: A.id, wins: 0, completed: true }, { userId: A.id, wins: 1, completed: true }] }));
-await expectErr("空名單", () => createTournament({ typeId: gym.id, heldOn: d, actorId: staff.id, entries: [] }));
 await expectErr("未來日期", () => createTournament({ typeId: gym.id, heldOn: "2099-01-01", actorId: staff.id, entries: [{ userId: A.id, wins: 0, completed: true }] }));
 await expectErr("勝場超出範圍", () => createTournament({ typeId: gym.id, heldOn: d, actorId: staff.id, entries: [{ userId: A.id, wins: 31, completed: true }] }));
 await expectErr("補登已在名單中的人", () => addEntries({ tournamentId: t1.id, actorId: staff.id, entries: [{ userId: A.id, wins: 0, completed: true }] }));
 await expectErr("移除未填理由", () => removeEntry({ entryId: entryA.id, actorId: staff.id, reason: "" }));
+
+// ── 自助報名 → 回報成績 → 店員審核 ──
+const D = await mk("tw99900005", "測試D"), E = await mk("tw99900006", "測試E"), F = await mk("tw99900007", "未綁F", false);
+
+// 建「賽事殼」：空名單 → open 狀態、產生報名碼
+const shell = await createTournament({ typeId: gym.id, heldOn: d, actorId: staff.id });
+check("建殼：產生報名碼", typeof shell.joinCode === "string" && shell.joinCode.length >= 4);
+const shellDet = (await getTournamentDetail(shell.id))!;
+check("建殼：狀態 open、無參賽者", shellDet.status === "open" && shellDet.entries.length === 0);
+
+// D 用賽事 id 報名、E 用報名碼報名
+const jD = await joinTournament({ tournamentId: shell.id, userId: D.id });
+const jE = await joinTournament({ joinCode: shell.joinCode, userId: E.id });
+check("報名後狀態 registered", jD.entry.status === "registered" && jE.entry.status === "registered");
+check("報名尚未入帳", (await bal(D)) === 0 && (await bal(E)) === 0);
+
+await expectErr("重複報名", () => joinTournament({ tournamentId: shell.id, userId: D.id }));
+await expectErr("未綁定報名", () => joinTournament({ tournamentId: shell.id, userId: F.id }));
+await expectErr("錯誤報名碼", () => joinTournament({ joinCode: "ZZZZZ", userId: D.id }));
+
+// D 回報 3 勝完賽 → 待審；此時 registered/pending 不應觸發門檻任務
+const pend0 = await countPendingEntries(); // demo 資料也有待審，取增量才穩健
+await submitResult({ entryId: jD.entry.id, userId: D.id, wins: 3, completed: true });
+check("回報後仍未入帳（待審不觸發門檻）", (await bal(D)) === 0);
+check("待審佇列 +1", (await countPendingEntries()) === pend0 + 1);
+await expectErr("回報非自己的參賽", () => submitResult({ entryId: jD.entry.id, userId: E.id, wins: 1, completed: true }));
+
+// 店員核准 D → 參賽1+勝3+完賽1 = 5，本週 3 勝自動 +3 = 8
+await reviewEntry({ entryId: jD.entry.id, actorId: staff.id, decision: "approve" });
+check("核准後入帳：5 + 本週3勝 3 = 8", (await bal(D)) === 8);
+check("核准後本週 3 勝獎勵 1 筆", (await activeAwards(D, "week_3_wins")) === 1);
+await expectErr("重複核准", () => reviewEntry({ entryId: jD.entry.id, actorId: staff.id, decision: "approve" }));
+await expectErr("已入帳不能再回報", () => submitResult({ entryId: jD.entry.id, userId: D.id, wins: 1, completed: true }));
+
+// 核准時店員可更正成績：E 回報 5 勝，店員改成 1 勝核准
+await submitResult({ entryId: jE.entry.id, userId: E.id, wins: 5, completed: true });
+await reviewEntry({ entryId: jE.entry.id, actorId: staff.id, decision: "approve", wins: 1, completed: true });
+check("核准時更正勝場：參賽1+勝1+完賽1 = 3", (await bal(E)) === 3);
+
+// 駁回：另一場，E2 回報後被駁回 → 不入帳、理由必填
+const shell2 = await createTournament({ typeId: pday.id, heldOn: d, actorId: staff.id });
+const jE2 = await joinTournament({ tournamentId: shell2.id, userId: E.id });
+await submitResult({ entryId: jE2.entry.id, userId: E.id, wins: 2, completed: true });
+await expectErr("駁回未填理由", () => reviewEntry({ entryId: jE2.entry.id, actorId: staff.id, decision: "reject" }));
+await reviewEntry({ entryId: jE2.entry.id, actorId: staff.id, decision: "reject", note: "沒看到你本人參賽" });
+check("駁回不入帳（E 維持 3）", (await bal(E)) === 3);
+const e2det = (await getTournamentDetail(shell2.id))!.entries.find((x) => x.userId === E.id)!;
+check("駁回後狀態 rejected", e2det.status === "rejected");
+
+// 取消報名：D 報名 shell2 後自行取消
+const jD2 = await joinTournament({ tournamentId: shell2.id, userId: D.id });
+await cancelRegistration({ entryId: jD2.entry.id, userId: D.id });
+check("取消後參賽列消失", !(await getTournamentDetail(shell2.id))!.entries.some((x) => x.userId === D.id));
+
+// 截止報名後不能再加入
+await setTournamentStatus({ tournamentId: shell.id, status: "closed", actorId: staff.id });
+await expectErr("已截止報名", () => joinTournament({ tournamentId: shell.id, userId: F.id }));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
